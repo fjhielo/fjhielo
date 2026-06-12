@@ -1,0 +1,166 @@
+// PULSO — Schema Prisma (Fase 1)
+// Reglas: tenantId en todos los modelos; dinero en centavos Int (nunca Float).
+// Migraciones: workflow shadow DB (ver CLAUDE.md / DECISIONES.md T3).
+
+generator client {
+  provider   = "prisma-client"
+  output     = "../src/generated/prisma"
+  engineType = "client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  OWNER
+  EMPLOYEE
+  SUPERADMIN
+}
+
+enum MovementType {
+  INCOME
+  EXPENSE
+}
+
+enum PaymentMethod {
+  CASH
+  TRANSFER
+  OTHER
+}
+
+enum ProductLine {
+  ICE
+  WATER
+}
+
+enum VolumeScenario {
+  SUMMER
+  WINTER
+  AVERAGE
+}
+
+model Tenant {
+  id        String   @id @default(cuid())
+  name      String
+  slug      String   @unique
+  createdAt DateTime @default(now())
+
+  users      User[]
+  products   Product[]
+  categories MovementCategory[]
+  movements  CashMovement[]
+  fixedCosts FixedCost[]
+  settings   TenantSettings?
+  volumes    VolumeAssumption[]
+}
+
+model TenantSettings {
+  id                 String @id @default(cuid())
+  tenantId           String @unique
+  tenant             Tenant @relation(fields: [tenantId], references: [id])
+  fixedSplitIcePct   Int    @default(70) // % de fijos asignado a línea HIELO (resto → AGUA)
+  kwhPriceCents      Int    @default(0) // tarifa por kWh en centavos
+  kwhPerKgIce        Float  @default(0) // kWh por kg de hielo
+  kwhPerJug          Float  @default(0) // kWh por bidón llenado
+  fuelPriceCents     Int    @default(0) // precio litro combustible
+  fuelLitersPer100Km Float  @default(0)
+  avgKmPerDelivery   Float  @default(0)
+}
+
+model User {
+  id        String   @id @default(cuid())
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id])
+  name      String
+  email     String   @unique
+  role      UserRole @default(OWNER)
+  createdAt DateTime @default(now())
+
+  movements CashMovement[]
+}
+
+model Product {
+  id             String      @id @default(cuid())
+  tenantId       String
+  tenant         Tenant      @relation(fields: [tenantId], references: [id])
+  name           String // "Bolsa 3,5 kg", "Bolsa 9 kg", "Bidón 20L"
+  line           ProductLine
+  unitsPerItem   Float // kg por bolsa (3.5 / 9) o 1 para bidón
+  salePriceCents Int         @default(0) // precio de venta actual
+  isActive       Boolean     @default(true)
+
+  variableCosts VariableCostItem[]
+
+  @@index([tenantId])
+}
+
+model MovementCategory {
+  id       String       @id @default(cuid())
+  tenantId String
+  tenant   Tenant       @relation(fields: [tenantId], references: [id])
+  name     String
+  kind     MovementType
+  isSystem Boolean      @default(false)
+
+  movements CashMovement[]
+
+  @@unique([tenantId, name, kind])
+}
+
+model CashMovement {
+  id            String           @id @default(cuid())
+  tenantId      String
+  tenant        Tenant           @relation(fields: [tenantId], references: [id])
+  type          MovementType
+  categoryId    String
+  category      MovementCategory @relation(fields: [categoryId], references: [id])
+  amountCents   Int // siempre positivo; el signo lo da `type`
+  paymentMethod PaymentMethod    @default(CASH)
+  date          DateTime
+  note          String?
+  receiptUrl    String?
+  createdById   String
+  createdBy     User             @relation(fields: [createdById], references: [id])
+  createdAt     DateTime         @default(now())
+
+  @@index([tenantId, date])
+  @@index([tenantId, type, date])
+}
+
+model FixedCost {
+  id               String  @id @default(cuid())
+  tenantId         String
+  tenant           Tenant  @relation(fields: [tenantId], references: [id])
+  name             String // "Sueldo", "Seguro", "Amortización máquina hielo"
+  monthlyCents     Int // cuota mensual (calculada si es amortización)
+  isAmortization   Boolean @default(false)
+  assetValueCents  Int? // solo amortizaciones
+  usefulLifeMonths Int? // solo amortizaciones
+  isActive         Boolean @default(true)
+
+  @@index([tenantId])
+}
+
+model VariableCostItem {
+  id            String  @id @default(cuid())
+  tenantId      String
+  productId     String
+  product       Product @relation(fields: [productId], references: [id])
+  name          String // "Bolsa plástica", "Precinto", "Tapa", "Lavado"
+  unitCostCents Int // costo por unidad de producto terminado
+  isActive      Boolean @default(true)
+
+  @@index([tenantId, productId])
+}
+
+model VolumeAssumption {
+  id           String         @id @default(cuid())
+  tenantId     String
+  tenant       Tenant         @relation(fields: [tenantId], references: [id])
+  scenario     VolumeScenario
+  iceKgMonthly Int // kg de hielo producidos/mes en el escenario
+  jugsMonthly  Int // bidones llenados/mes en el escenario
+
+  @@unique([tenantId, scenario])
+}

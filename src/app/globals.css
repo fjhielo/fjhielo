@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+}
+
+html {
+  font-family: var(--font-sans), system-ui, sans-serif;
+  /* Evita el resaltado azul al tocar en mobile. */
+  -webkit-tap-highlight-color: transparent;
+}
