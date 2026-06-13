@@ -8,13 +8,9 @@ import {
   ProductLine,
   VolumeScenario,
 } from "../src/generated/prisma/enums";
+import { resolveAppDatabaseUrl } from "../src/lib/db-url";
 
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("Falta DATABASE_URL en el entorno (.env.local).");
-}
-
-const adapter = new PrismaPg({ connectionString });
+const adapter = new PrismaPg({ connectionString: resolveAppDatabaseUrl() });
 const prisma = new PrismaClient({ adapter });
 
 const TENANT_SLUG = "fj-hielo";

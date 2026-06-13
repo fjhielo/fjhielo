@@ -23,3 +23,37 @@ export function toCents(pesos: number): number {
 export function toPesos(cents: number): number {
   return cents / 100;
 }
+
+/**
+ * Parsea un monto en pesos escrito por el usuario y lo devuelve en centavos.
+ * Acepta formato argentino ("1.234,56"), simple ("1234.56" / "1234,56"),
+ * ignora "$" y espacios. Devuelve `null` si no es un número finito ≥ 0.
+ */
+export function parsePesosToCents(input: string): number | null {
+  const cleaned = input.trim().replace(/[\s$]/g, "");
+  if (cleaned === "") return null;
+
+  // Normalizar separadores: el último de "," o "." es el decimal; el resto, miles.
+  const lastComma = cleaned.lastIndexOf(",");
+  const lastDot = cleaned.lastIndexOf(".");
+  let normalized: string;
+  if (lastComma === -1 && lastDot === -1) {
+    normalized = cleaned;
+  } else {
+    const decimalSep = lastComma > lastDot ? "," : ".";
+    const thousandSep = decimalSep === "," ? "." : ",";
+    normalized = cleaned
+      .split(thousandSep)
+      .join("")
+      .replace(decimalSep, ".");
+  }
+
+  if (!/^\d*\.?\d*$/.test(normalized) || normalized === "." || normalized === "") {
+    return null;
+  }
+
+  const pesos = Number(normalized);
+  if (!Number.isFinite(pesos) || pesos < 0) return null;
+
+  return toCents(pesos);
+}

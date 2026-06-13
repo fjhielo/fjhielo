@@ -39,8 +39,8 @@ PULSO: sistema de gestión para la fábrica de hielo y embotelladora de agua de 
 
 ## Estado actual
 
-- [ ] Bloque 1: fundaciones (proyecto, schema, migración inicial, seed, layout)
-- [ ] Bloque 2: Caja
+- [x] Bloque 1: fundaciones (proyecto, schema, migración inicial, seed, layout)
+- [x] Bloque 2: Caja (ABM de movimientos, vista mensual, desglose por categoría)
 - [ ] Bloque 3: Motor de costos + simulador
 
 Actualizar esta sección al cerrar cada bloque.

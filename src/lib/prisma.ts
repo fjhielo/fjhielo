@@ -4,14 +4,10 @@
 // DIRECT_URL vía el CLI (ver prisma.config.ts), no por acá.
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
-
-const connectionString = process.env.DATABASE_URL;
-if (!connectionString) {
-  throw new Error("Falta DATABASE_URL en el entorno (.env.local).");
-}
+import { resolveAppDatabaseUrl } from "@/lib/db-url";
 
 function createPrismaClient(): PrismaClient {
-  const adapter = new PrismaPg({ connectionString });
+  const adapter = new PrismaPg({ connectionString: resolveAppDatabaseUrl() });
   return new PrismaClient({ adapter });
 }
 

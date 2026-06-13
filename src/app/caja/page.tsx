@@ -1,17 +1,26 @@
-export default function CajaPage() {
-  return (
-    <section>
-      <header className="mb-6">
-        <h1 className="text-2xl font-bold tracking-tight">Caja</h1>
-        <p className="text-sm text-slate-500">Ingresos y egresos del mes.</p>
-      </header>
+import { getActiveTenant } from "@/lib/cash/tenant";
+import { listCategories, listMovements } from "@/lib/cash/queries";
+import { parseMonthParam, monthRangeUTC } from "@/lib/cash/month";
+import { CajaView } from "@/components/caja/CajaView";
 
-      <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-6 text-center">
-        <p className="text-sm text-slate-500">
-          Bloque 2. Carga rápida de movimientos, vista mensual y desglose por
-          categoría.
-        </p>
-      </div>
-    </section>
+// El resumen del mes se deriva en el cliente desde la lista (ver summarize),
+// para que las actualizaciones optimistas queden consistentes.
+export default async function CajaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ month?: string }>;
+}) {
+  const { month } = await searchParams;
+  const selection = parseMonthParam(month);
+  const range = monthRangeUTC(selection);
+
+  const tenant = await getActiveTenant();
+  const [categories, movements] = await Promise.all([
+    listCategories(tenant.id),
+    listMovements(tenant.id, range),
+  ]);
+
+  return (
+    <CajaView selection={selection} categories={categories} movements={movements} />
   );
 }
